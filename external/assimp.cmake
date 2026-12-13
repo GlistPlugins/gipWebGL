@@ -35,6 +35,10 @@ set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
 # release, so leaving it on makes the build break on toolchain upgrades.
 set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
 
+# assimp's own zlib: Emscripten has no zlib that CMake finds, and assimp then
+# stops with "Build configured with -DASSIMP_BUILD_ZLIB=OFF but unable to find zlib".
+set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
+
 # There is no .git in an extracted archive, and without this assimp runs git in
 # its source directory anyway, which reports whatever repository encloses the
 # build directory.
