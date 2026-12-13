@@ -43,8 +43,9 @@ list(APPEND PLUGIN_INCLUDES
 list(APPEND SRC_FILES
 )
 
+# SQLite is not built here: the engine compiles its own (libs/sqlite) on every
+# platform, and a second copy fails the link with duplicate sqlite3_ symbols.
 list(APPEND PLUGIN_SRCS
-		${PLUGIN_DIR}/libs/sqlite3.c
 		${PLUGIN_DIR}/src/gWebApp.cpp
 		${PLUGIN_DIR}/src/gWebCanvas.cpp
 		${ENGINE_DIR}/core/gGLFWWindow.cpp
@@ -57,8 +58,25 @@ list(APPEND PLUGIN_LINKLIBS
 		glfw
 )
 
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
 	set(SHADERTOHEADER_EXEC_PATH "${PLUGIN_DIR}/tools/GlistShaderToHeader-linux-x86_64")
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+	# No prebuilt tool runs on this processor (Linux on ARM), so it is built for
+	# it once, from the engine's own source, which needs only the standard library.
+	set(SHADERTOHEADER_EXEC_PATH "${CMAKE_BINARY_DIR}/GlistShaderToHeader-host")
+	if(NOT EXISTS "${SHADERTOHEADER_EXEC_PATH}")
+		find_program(GLIST_HOST_CXX NAMES c++ g++ clang++ NO_CMAKE_FIND_ROOT_PATH)
+		if(NOT GLIST_HOST_CXX)
+			message(FATAL_ERROR "gipWebGL: no C++ compiler for this computer to build GlistShaderToHeader with")
+		endif()
+		execute_process(
+			COMMAND "${GLIST_HOST_CXX}" -std=c++17 -O2 "${ENGINE_DIR}/tools/ShaderToHeader.cpp" -o "${SHADERTOHEADER_EXEC_PATH}"
+			RESULT_VARIABLE GLIST_SHADERTOHEADER_RESULT
+		)
+		if(NOT GLIST_SHADERTOHEADER_RESULT EQUAL 0)
+			message(FATAL_ERROR "gipWebGL: building GlistShaderToHeader for this computer failed")
+		endif()
+	endif()
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
 	set(SHADERTOHEADER_EXEC_PATH "${PLUGIN_DIR}/tools/GlistShaderToHeader-macos-universal")
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
