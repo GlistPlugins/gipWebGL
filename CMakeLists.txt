@@ -44,10 +44,15 @@ list(APPEND SRC_FILES
 )
 
 list(APPEND PLUGIN_SRCS
-		${PLUGIN_DIR}/libs/sqlite3.c
-		${PLUGIN_DIR}/src/gWebApp.cpp
-		${PLUGIN_DIR}/src/gWebCanvas.cpp
+		${PLUGIN_DIR}/src/gWebWindow.cpp
 		${ENGINE_DIR}/core/gGLFWWindow.cpp
+)
+
+# The platform registers itself from a static object, and nothing in the engine
+# refers to it. Engine sources end up in a static library, where the linker
+# drops members nothing needs, so this one goes into the executable instead.
+list(APPEND PLUGIN_EXECUTABLE_SRCS
+		${PLUGIN_DIR}/src/gWebPlatform.cpp
 )
 
 list(APPEND PLUGIN_LINKLIBS
